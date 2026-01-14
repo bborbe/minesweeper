@@ -286,6 +286,13 @@
       cursor: pointer;
     }
 
+    #footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
     #controls-info {
       text-align: center;
       color: rgba(255, 255, 255, 0.8);
@@ -306,7 +313,10 @@
       <div id="timer">⏱ 0</div>
     </div>
     <div id="board"></div>
-    <div id="high-score">Best: --</div>
+    <div id="footer">
+      <div id="high-score">Best: --</div>
+      <button id="leaderboard-btn" style="padding:8px 16px;font-size:14px;background:rgba(255,255,255,0.2);color:white;border:none;border-radius:5px;cursor:pointer;">Leaderboard</button>
+    </div>
     <div id="controls-info">Left click: Reveal | Right click: Flag</div>
   </div>
 
@@ -322,6 +332,7 @@
     <div class="name-input-section">
       <label>Enter name:</label>
       <input type="text" id="player-name" maxlength="10" value="">
+      <button id="save-score-btn" style="margin-left:10px;padding:10px 20px;font-size:16px;background:#667eea;color:white;border:none;border-radius:5px;cursor:pointer;">Save</button>
     </div>
     <div id="leaderboard-victory" class="leaderboard"></div>
     <button onclick="restart()">Play Again</button>
@@ -639,14 +650,7 @@
       if (victory) {
         document.getElementById('final-time').textContent = gameState.elapsedTime;
         document.getElementById('player-name').value = getLastPlayerName();
-
-        const input = document.getElementById('player-name');
-        if (input.value) {
-          saveToLeaderboard(currentDifficulty, input.value, gameState.elapsedTime);
-          saveLastPlayerName(input.value);
-        }
         renderLeaderboard('leaderboard-victory', gameState.elapsedTime);
-
         document.getElementById('victory').style.display = 'block';
       }
     }
@@ -664,6 +668,8 @@
     function restart() {
       document.getElementById('game-over').style.display = 'none';
       document.getElementById('victory').style.display = 'none';
+      document.getElementById('save-score-btn').textContent = 'Save';
+      document.getElementById('save-score-btn').disabled = false;
       stopTimer();
       document.getElementById('timer').textContent = '⏱ 0';
       gameState = createGameState(currentDifficulty);
@@ -687,11 +693,29 @@
     });
 
     document.getElementById('high-score').addEventListener('click', showLeaderboardOverlay);
+    document.getElementById('leaderboard-btn').addEventListener('click', showLeaderboardOverlay);
+
+    document.getElementById('save-score-btn').addEventListener('click', () => {
+      const name = document.getElementById('player-name').value;
+      if (name && gameState.victory && !gameState.scoreSaved) {
+        gameState.scoreSaved = true;
+        saveToLeaderboard(currentDifficulty, name, gameState.elapsedTime);
+        renderLeaderboard('leaderboard-victory', gameState.elapsedTime);
+        updateHighScoreDisplay();
+        document.getElementById('save-score-btn').textContent = 'Saved!';
+        document.getElementById('save-score-btn').disabled = true;
+      }
+    });
 
     document.getElementById('player-name').addEventListener('input', (e) => {
       const name = e.target.value;
       saveLastPlayerName(name);
-      if (name && gameState.victory) {
+    });
+
+    document.getElementById('player-name').addEventListener('change', (e) => {
+      const name = e.target.value;
+      if (name && gameState.victory && !gameState.scoreSaved) {
+        gameState.scoreSaved = true;
         saveToLeaderboard(currentDifficulty, name, gameState.elapsedTime);
         renderLeaderboard('leaderboard-victory', gameState.elapsedTime);
         updateHighScoreDisplay();
