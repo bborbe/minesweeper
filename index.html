@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minesweeper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    #game {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    #header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    #header > div {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 20px;
+      border-radius: 8px;
+      min-width: 80px;
+      text-align: center;
+    }
+
+    #face-btn {
+      font-size: 28px;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      border-radius: 8px;
+      padding: 5px 15px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #face-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    #board {
+      display: grid;
+      gap: 2px;
+      background: #333;
+      padding: 4px;
+      border-radius: 5px;
+    }
+
+    .cell {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 3px;
+      user-select: none;
+      transition: background 0.1s;
+    }
+
+    .cell.hidden {
+      background: linear-gradient(145deg, #a0a0a0, #888);
+      border: 2px outset #ccc;
+    }
+
+    .cell.hidden:hover {
+      background: linear-gradient(145deg, #b0b0b0, #999);
+    }
+
+    .cell.revealed {
+      background: #ddd;
+      border: 1px solid #bbb;
+    }
+
+    .cell.flagged {
+      background: linear-gradient(145deg, #a0a0a0, #888);
+      border: 2px outset #ccc;
+    }
+
+    .cell.mine {
+      background: #ff4444;
+    }
+
+    .cell.mine-clicked {
+      background: #ff0000;
+    }
+
+    .cell[data-count="1"] { color: #0000ff; }
+    .cell[data-count="2"] { color: #008000; }
+    .cell[data-count="3"] { color: #ff0000; }
+    .cell[data-count="4"] { color: #000080; }
+    .cell[data-count="5"] { color: #800000; }
+    .cell[data-count="6"] { color: #008080; }
+    .cell[data-count="7"] { color: #000000; }
+    .cell[data-count="8"] { color: #808080; }
+
+    #difficulty {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    #difficulty button {
+      padding: 8px 16px;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #difficulty button:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    #difficulty button.active {
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    #high-score {
+      text-align: center;
+      color: #ffd700;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #game-over, #victory {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.95);
+      color: white;
+      padding: 40px;
+      border-radius: 15px;
+      text-align: center;
+      display: none;
+      z-index: 100;
+    }
+
+    #game-over h2 {
+      color: #ff4444;
+      font-size: 36px;
+      margin-bottom: 20px;
+    }
+
+    #victory h2 {
+      color: #44ff44;
+      font-size: 36px;
+      margin-bottom: 20px;
+    }
+
+    #game-over button, #victory button {
+      margin-top: 20px;
+      padding: 15px 40px;
+      font-size: 18px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    #game-over button:hover, #victory button:hover {
+      background: #764ba2;
+    }
+
+    .name-input-section {
+      margin: 20px 0;
+    }
+
+    .name-input-section label {
+      display: block;
+      margin-bottom: 10px;
+      color: #667eea;
+    }
+
+    .name-input-section input {
+      padding: 10px 15px;
+      font-size: 18px;
+      font-family: 'Arial', sans-serif;
+      background: #222;
+      color: #fff;
+      border: 2px solid #667eea;
+      border-radius: 5px;
+      text-transform: uppercase;
+      width: 120px;
+      text-align: center;
+    }
+
+    .name-input-section input:focus {
+      outline: none;
+      border-color: #fff;
+    }
+
+    .leaderboard {
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .leaderboard h3 {
+      text-align: center;
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .leaderboard table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .leaderboard th, .leaderboard td {
+      padding: 5px 10px;
+      font-size: 14px;
+    }
+
+    .leaderboard th {
+      color: #667eea;
+      border-bottom: 1px solid #444;
+    }
+
+    .leaderboard td {
+      color: #fff;
+    }
+
+    .leaderboard .highlight {
+      color: #667eea;
+      font-weight: bold;
+    }
+
+    #leaderboard-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.95);
+      color: white;
+      padding: 40px;
+      border-radius: 15px;
+      text-align: center;
+      display: none;
+      min-width: 300px;
+      z-index: 100;
+    }
+
+    #leaderboard-overlay button {
+      margin-top: 20px;
+      padding: 10px 30px;
+      font-size: 16px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #controls-info {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="difficulty">
+      <button data-difficulty="easy" class="active">Easy (9×9)</button>
+      <button data-difficulty="medium">Medium (16×16)</button>
+      <button data-difficulty="hard">Hard (30×16)</button>
+    </div>
+    <div id="header">
+      <div id="mines-left">💣 10</div>
+      <button id="face-btn">😊</button>
+      <div id="timer">⏱ 0</div>
+    </div>
+    <div id="board"></div>
+    <div id="high-score">Best: --</div>
+    <div id="controls-info">Left click: Reveal | Right click: Flag</div>
+  </div>
+
+  <div id="game-over">
+    <h2>GAME OVER</h2>
+    <p>You hit a mine!</p>
+    <button onclick="restart()">Play Again</button>
+  </div>
+
+  <div id="victory">
+    <h2>VICTORY!</h2>
+    <p>Time: <span id="final-time">0</span> seconds</p>
+    <div class="name-input-section">
+      <label>Enter name:</label>
+      <input type="text" id="player-name" maxlength="10" value="">
+    </div>
+    <div id="leaderboard-victory" class="leaderboard"></div>
+    <button onclick="restart()">Play Again</button>
+  </div>
+
+  <div id="leaderboard-overlay">
+    <h2>LEADERBOARD</h2>
+    <div id="leaderboard-standalone" class="leaderboard"></div>
+    <button onclick="hideLeaderboardOverlay()">Close</button>
+  </div>
+
+  <script>
+    // Difficulty settings
+    const DIFFICULTIES = {
+      easy: { width: 9, height: 9, mines: 10 },
+      medium: { width: 16, height: 16, mines: 40 },
+      hard: { width: 30, height: 16, mines: 99 }
+    };
+
+    let currentDifficulty = 'easy';
+    let gameState = null;
+    let timerInterval = null;
+
+    // Leaderboard functions
+    function getLeaderboard(difficulty) {
+      const saved = localStorage.getItem(`minesweeper-leaderboard-${difficulty}`);
+      return saved ? JSON.parse(saved) : [];
+    }
+
+    function saveToLeaderboard(difficulty, name, time) {
+      const entries = getLeaderboard(difficulty);
+      entries.push({ name: name.toUpperCase(), time });
+      entries.sort((a, b) => a.time - b.time);
+      entries.splice(10);
+      localStorage.setItem(`minesweeper-leaderboard-${difficulty}`, JSON.stringify(entries));
+    }
+
+    function getLastPlayerName() {
+      return localStorage.getItem('minesweeper-last-name') || '';
+    }
+
+    function saveLastPlayerName(name) {
+      localStorage.setItem('minesweeper-last-name', name);
+    }
+
+    function renderLeaderboard(containerId, highlightTime = null) {
+      const entries = getLeaderboard(currentDifficulty);
+      const container = document.getElementById(containerId);
+
+      let html = `<h3>${currentDifficulty.toUpperCase()}</h3><table>`;
+      html += '<tr><th>#</th><th>Name</th><th>Time</th></tr>';
+
+      if (entries.length === 0) {
+        html += '<tr><td colspan="3">No records yet</td></tr>';
+      } else {
+        entries.forEach((entry, i) => {
+          const highlight = entry.time === highlightTime ? ' class="highlight"' : '';
+          html += `<tr${highlight}><td>${i + 1}</td><td>${entry.name}</td><td>${entry.time}s</td></tr>`;
+        });
+      }
+
+      html += '</table>';
+      container.innerHTML = html;
+    }
+
+    function showLeaderboardOverlay() {
+      renderLeaderboard('leaderboard-standalone');
+      document.getElementById('leaderboard-overlay').style.display = 'block';
+    }
+
+    function hideLeaderboardOverlay() {
+      document.getElementById('leaderboard-overlay').style.display = 'none';
+    }
+
+    function updateHighScoreDisplay() {
+      const entries = getLeaderboard(currentDifficulty);
+      const display = document.getElementById('high-score');
+      if (entries.length > 0) {
+        display.textContent = `Best: ${entries[0].time}s (${entries[0].name})`;
+      } else {
+        display.textContent = 'Best: --';
+      }
+    }
+
+    // Game state
+    function createGameState(difficulty) {
+      const config = DIFFICULTIES[difficulty];
+      const { width, height, mines } = config;
+
+      const board = [];
+      for (let y = 0; y < height; y++) {
+        board[y] = [];
+        for (let x = 0; x < width; x++) {
+          board[y][x] = {
+            mine: false,
+            revealed: false,
+            flagged: false,
+            count: 0
+          };
+        }
+      }
+
+      return {
+        width,
+        height,
+        mines,
+        board,
+        minesPlaced: false,
+        gameOver: false,
+        victory: false,
+        flagsUsed: 0,
+        revealedCount: 0,
+        startTime: null,
+        elapsedTime: 0
+      };
+    }
+
+    function placeMines(state, excludeX, excludeY) {
+      const { width, height, mines, board } = state;
+      let placed = 0;
+
+      while (placed < mines) {
+        const x = Math.floor(Math.random() * width);
+        const y = Math.floor(Math.random() * height);
+
+        // Don't place on first click or adjacent cells
+        const dx = Math.abs(x - excludeX);
+        const dy = Math.abs(y - excludeY);
+        if (dx <= 1 && dy <= 1) continue;
+
+        if (!board[y][x].mine) {
+          board[y][x].mine = true;
+          placed++;
+        }
+      }
+
+      // Calculate counts
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (!board[y][x].mine) {
+            board[y][x].count = countAdjacentMines(state, x, y);
+          }
+        }
+      }
+
+      state.minesPlaced = true;
+    }
+
+    function countAdjacentMines(state, x, y) {
+      const { width, height, board } = state;
+      let count = 0;
+
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+            if (board[ny][nx].mine) count++;
+          }
+        }
+      }
+
+      return count;
+    }
+
+    function revealCell(state, x, y) {
+      const { width, height, board } = state;
+      const cell = board[y][x];
+
+      if (cell.revealed || cell.flagged || state.gameOver || state.victory) return;
+
+      if (!state.minesPlaced) {
+        placeMines(state, x, y);
+        state.startTime = Date.now();
+        startTimer();
+      }
+
+      cell.revealed = true;
+      state.revealedCount++;
+
+      if (cell.mine) {
+        state.gameOver = true;
+        stopTimer();
+        revealAllMines(state);
+        return;
+      }
+
+      // Flood fill for empty cells
+      if (cell.count === 0) {
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+              revealCell(state, nx, ny);
+            }
+          }
+        }
+      }
+
+      // Check victory
+      const totalCells = width * height;
+      if (state.revealedCount === totalCells - state.mines) {
+        state.victory = true;
+        stopTimer();
+        state.elapsedTime = Math.floor((Date.now() - state.startTime) / 1000);
+      }
+    }
+
+    function toggleFlag(state, x, y) {
+      const cell = state.board[y][x];
+
+      if (cell.revealed || state.gameOver || state.victory) return;
+
+      if (cell.flagged) {
+        cell.flagged = false;
+        state.flagsUsed--;
+      } else if (state.flagsUsed < state.mines) {
+        cell.flagged = true;
+        state.flagsUsed++;
+      }
+    }
+
+    function revealAllMines(state) {
+      const { width, height, board } = state;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (board[y][x].mine) {
+            board[y][x].revealed = true;
+          }
+        }
+      }
+    }
+
+    // Timer
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        if (gameState && gameState.startTime) {
+          const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+          document.getElementById('timer').textContent = `⏱ ${elapsed}`;
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    // Rendering
+    function render() {
+      const { width, height, board, mines, flagsUsed, gameOver, victory } = gameState;
+      const boardEl = document.getElementById('board');
+
+      boardEl.style.gridTemplateColumns = `repeat(${width}, 32px)`;
+      boardEl.innerHTML = '';
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const cell = board[y][x];
+          const cellEl = document.createElement('div');
+          cellEl.className = 'cell';
+          cellEl.dataset.x = x;
+          cellEl.dataset.y = y;
+
+          if (cell.revealed) {
+            cellEl.classList.add('revealed');
+            if (cell.mine) {
+              cellEl.classList.add('mine');
+              cellEl.textContent = '💣';
+            } else if (cell.count > 0) {
+              cellEl.textContent = cell.count;
+              cellEl.dataset.count = cell.count;
+            }
+          } else if (cell.flagged) {
+            cellEl.classList.add('flagged');
+            cellEl.textContent = '🚩';
+          } else {
+            cellEl.classList.add('hidden');
+          }
+
+          cellEl.addEventListener('click', () => handleClick(x, y));
+          cellEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            handleRightClick(x, y);
+          });
+
+          boardEl.appendChild(cellEl);
+        }
+      }
+
+      // Update header
+      document.getElementById('mines-left').textContent = `💣 ${mines - flagsUsed}`;
+
+      // Update face
+      const faceBtn = document.getElementById('face-btn');
+      if (gameOver) {
+        faceBtn.textContent = '😵';
+      } else if (victory) {
+        faceBtn.textContent = '😎';
+      } else {
+        faceBtn.textContent = '😊';
+      }
+
+      // Show overlays
+      if (gameOver) {
+        document.getElementById('game-over').style.display = 'block';
+      }
+
+      if (victory) {
+        document.getElementById('final-time').textContent = gameState.elapsedTime;
+        document.getElementById('player-name').value = getLastPlayerName();
+
+        const input = document.getElementById('player-name');
+        if (input.value) {
+          saveToLeaderboard(currentDifficulty, input.value, gameState.elapsedTime);
+          saveLastPlayerName(input.value);
+        }
+        renderLeaderboard('leaderboard-victory', gameState.elapsedTime);
+
+        document.getElementById('victory').style.display = 'block';
+      }
+    }
+
+    function handleClick(x, y) {
+      revealCell(gameState, x, y);
+      render();
+    }
+
+    function handleRightClick(x, y) {
+      toggleFlag(gameState, x, y);
+      render();
+    }
+
+    function restart() {
+      document.getElementById('game-over').style.display = 'none';
+      document.getElementById('victory').style.display = 'none';
+      stopTimer();
+      document.getElementById('timer').textContent = '⏱ 0';
+      gameState = createGameState(currentDifficulty);
+      updateHighScoreDisplay();
+      render();
+    }
+
+    function setDifficulty(difficulty) {
+      currentDifficulty = difficulty;
+      document.querySelectorAll('#difficulty button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.difficulty === difficulty);
+      });
+      restart();
+    }
+
+    // Event listeners
+    document.getElementById('face-btn').addEventListener('click', restart);
+
+    document.querySelectorAll('#difficulty button').forEach(btn => {
+      btn.addEventListener('click', () => setDifficulty(btn.dataset.difficulty));
+    });
+
+    document.getElementById('high-score').addEventListener('click', showLeaderboardOverlay);
+
+    document.getElementById('player-name').addEventListener('input', (e) => {
+      const name = e.target.value;
+      saveLastPlayerName(name);
+      if (name && gameState.victory) {
+        saveToLeaderboard(currentDifficulty, name, gameState.elapsedTime);
+        renderLeaderboard('leaderboard-victory', gameState.elapsedTime);
+        updateHighScoreDisplay();
+      }
+    });
+
+    // Prevent context menu on board
+    document.getElementById('board').addEventListener('contextmenu', e => e.preventDefault());
+
+    // Initialize
+    gameState = createGameState(currentDifficulty);
+    updateHighScoreDisplay();
+    render();
+  </script>
+</body>
+</html>
